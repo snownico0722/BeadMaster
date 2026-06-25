@@ -1,0 +1,2764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>拼豆标记助手 - 手机版</title>
+    <style>
+        :root {
+            --bg-color: #080d1a;
+            --panel-bg: rgba(15, 23, 42, 0.95);
+            --panel-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-color: #8b5cf6;
+            --accent-hover: #a78bfa;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --cyan-color: #06b6d4;
+            --pink-color: #ec4899;
+            --active-bg: rgba(139, 92, 246, 0.25);
+            --hover-bg: rgba(255, 255, 255, 0.05);
+            --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-drag: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        /* 顶部导航栏 */
+        header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            background-color: var(--panel-bg);
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+            padding-top: env(safe-area-inset-top, 0px);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo-area svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--accent-color);
+            filter: drop-shadow(0 0 6px var(--accent-color));
+        }
+
+        .logo-area h1 {
+            font-size: 1rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #a78bfa, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* 按钮通用样式 (移动端加大) */
+        .btn {
+            background-color: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn:active {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-icon {
+            padding: 8px;
+            border-radius: 50%;
+        }
+
+        .btn.btn-primary {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        .btn.btn-primary:active {
+            background-color: var(--accent-hover);
+        }
+
+        .btn.btn-sm {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        /* 画布区域 */
+        .canvas-wrapper {
+            position: absolute;
+            top: 56px;
+            bottom: calc(64px + var(--safe-area-bottom));
+            left: 0;
+            right: 0;
+            background-color: #060912;
+            overflow: hidden;
+            touch-action: none; /* 核心：禁止画布上的原生滚动，允许手势画图 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
+        #main-canvas {
+            display: block;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            touch-action: none;
+        }
+
+        /* 底部工具条 */
+        .bottom-toolbar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: calc(64px + var(--safe-area-bottom));
+            background-color: var(--panel-bg);
+            border-top: 1px solid var(--panel-border);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 8px 12px 0 12px;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+            gap: 8px;
+        }
+
+        .tools-group {
+            display: flex;
+            gap: 6px;
+            flex: 1;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding-right: 8px;
+            scrollbar-width: none; /* Firefox */
+        }
+        .tools-group::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        .tool-btn {
+            width: 46px;
+            min-width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .tool-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+        }
+
+        .tool-btn span {
+            font-size: 0.6rem;
+            font-weight: 500;
+        }
+
+        .tool-btn.active {
+            background-color: var(--active-bg);
+            color: var(--accent-hover);
+            border-color: rgba(139, 92, 246, 0.4);
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.2);
+        }
+
+        .menus-group {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        /* 全屏悬浮按钮区域 */
+        .floating-controls {
+            position: absolute;
+            top: 70px;
+            right: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 8;
+        }
+
+        .float-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background-color: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .float-btn:disabled {
+            opacity: 0.4;
+        }
+
+        /* 退出全屏特大按钮 */
+        .exit-fullscreen-btn {
+            display: none;
+            position: absolute;
+            bottom: 30px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            background-color: var(--accent-color);
+            color: white;
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+        }
+
+        .exit-fullscreen-btn svg {
+            width: 28px;
+            height: 28px;
+            fill: currentColor;
+        }
+
+        /* 底部抽屉面板 (Bottom Sheet) */
+        .bottom-sheet-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 40;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .bottom-sheet-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .bottom-sheet {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            max-height: 90vh;
+            background: #0f172a;
+            border-radius: 20px 20px 0 0;
+            z-index: 50;
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+            padding-bottom: calc(24px + var(--safe-area-bottom));
+        }
+
+        .bottom-sheet.active {
+            transform: translateY(0);
+        }
+
+        .sheet-handle {
+            width: 100%;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .sheet-handle::after {
+            content: '';
+            width: 40px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        .sheet-header {
+            padding: 0 20px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .sheet-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .sheet-close {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            width: 30px; height: 30px;
+            border-radius: 15px;
+            color: var(--text-primary);
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .sheet-content {
+            flex: 1;
+            overflow-y: auto;
+            touch-action: pan-y;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 24px;
+        }
+
+        /* 移动端卡片和表单 */
+        .card {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .sheet-content > * {
+            flex-shrink: 0;
+        }
+
+        .card-header {
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.03);
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-body {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .value-display {
+            color: var(--cyan-color);
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 24px;
+            background: transparent;
+            margin: 4px 0;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            margin-top: -9px;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--panel-border);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+
+
+        /* 颜色列表样式（适配移动端大触控区） */
+        .color-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .color-item {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+
+        .color-item.active {
+            border-color: var(--accent-color);
+            background: var(--active-bg);
+            box-shadow: inset 0 0 10px rgba(139, 92, 246, 0.2);
+        }
+
+        .color-swatch {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 2px solid rgba(255,255,255,0.2);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .color-item.active .color-swatch::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 12px; height: 12px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 0 6px rgba(0,0,0,0.6);
+        }
+
+        .color-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+            margin-left: 12px;
+        }
+
+        .color-note-input {
+            background: transparent !important;
+            border: 1px dashed rgba(255,255,255,0.2) !important;
+            padding: 4px 8px !important;
+            color: var(--text-primary) !important;
+            font-size: 0.95rem !important;
+            font-weight: 500;
+        }
+        .color-note-input:focus {
+            border-color: var(--accent-color) !important;
+        }
+
+        .color-stats {
+            text-align: right;
+            margin-right: 12px;
+        }
+        .color-percent {
+            color: var(--cyan-color);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .color-fraction {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .color-action-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            width: 36px; height: 36px;
+            border-radius: 8px;
+            color: var(--text-primary);
+            display: flex; align-items: center; justify-content: center;
+            margin-left: 6px;
+        }
+
+        /* 进度条区块 */
+        .progress-card {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.1));
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 12px;
+        }
+
+        .progress-title {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .progress-percent {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--pink-color);
+            text-shadow: 0 0 12px rgba(236, 72, 153, 0.4);
+        }
+
+        .progress-bar-bg {
+            height: 14px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 7px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(to right, var(--accent-color), var(--pink-color));
+            width: 0%;
+            border-radius: 7px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* 空状态遮罩 */
+        .empty-canvas-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            text-align: center;
+            gap: 20px;
+            background: var(--bg-color);
+            z-index: 5;
+        }
+
+        .empty-canvas-overlay svg {
+            width: 80px; height: 80px;
+            fill: var(--text-muted);
+        }
+
+        /* 全屏专注模式 */
+        body.fullscreen header,
+        body.fullscreen .bottom-toolbar,
+        body.fullscreen .floating-controls {
+            display: none !important;
+        }
+        body.fullscreen .canvas-wrapper {
+            top: 0;
+            bottom: 0;
+        }
+        body.fullscreen .exit-fullscreen-btn {
+            display: flex;
+        }
+
+        /* 历史项目弹窗 */
+        .modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 400px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            z-index: 60;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            display: none;
+            flex-direction: column;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 1.1rem; font-weight: 600;
+        }
+        .modal-body {
+            padding: 16px;
+            max-height: 60vh;
+            overflow-y: auto;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .project-item {
+            background: rgba(255,255,255,0.05);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--panel-border);
+        }
+        .project-item-name { font-weight: 600; font-size: 1.05rem; margin-bottom: 6px; }
+        .project-item-meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; }
+        .modal-actions { display: flex; gap: 10px; }
+        
+        /* Toast 提示 */
+        .toast-container {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex; flex-direction: column; gap: 10px;
+            pointer-events: none;
+        }
+        .toast {
+            background: rgba(15, 23, 42, 0.95);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            border: 1px solid var(--panel-border);
+            text-align: center;
+        }
+        .toast-success { border-color: var(--success-color); }
+        .toast-error { border-color: var(--danger-color); }
+        
+        input[type="file"] { display: none; }
+
+        /* 自定义滑动开关 */
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 1rem;
+            color: var(--text-primary);
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .checkbox-label:last-child {
+            border-bottom: none;
+        }
+
+        .checkbox-label > span:first-child {
+            flex: 1;
+            line-height: 1.4;
+            padding-right: 12px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255, 255, 255, 0.15);
+            transition: .3s;
+            border-radius: 34px;
+            border: 1px solid var(--panel-border);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3.5px;
+            bottom: 3.5px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部导航 -->
+    <header>
+        <div class="logo-area">
+            <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" stroke-width="8" stroke="currentColor" fill="none" />
+                <circle cx="50" cy="50" r="16" fill="currentColor" />
+                <circle cx="26" cy="50" r="8" fill="currentColor" opacity="0.8"/>
+                <circle cx="74" cy="50" r="8" fill="currentColor" opacity="0.8"/>
+                <circle cx="50" cy="26" r="8" fill="currentColor" opacity="0.8"/>
+                <circle cx="50" cy="74" r="8" fill="currentColor" opacity="0.8"/>
+            </svg>
+            <h1>拼豆标记助手</h1>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-sm btn-primary" onclick="document.getElementById('file-input').click()">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/></svg>
+                载入大图
+            </button>
+            <input type="file" id="file-input" accept="image/*" onchange="handleImageUpload(event)">
+            
+            <button class="btn btn-sm btn-icon" onclick="toggleFullscreen()" title="进入全屏专注模式">
+                <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.707l4.096-4.096a.5.5 0 0 0 0-.707zm4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.793l-4.096-4.096a.5.5 0 0 1 0-.707zm0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.793l-4.096 4.096a.5.5 0 0 0 0 .707zm-4.344 0a.5.5 0 0 1-.707 0L1.025 1.707V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.707l4.096 4.096a.5.5 0 0 1 0 .707z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- 画布区域 -->
+    <div class="canvas-wrapper">
+        <!-- 当前高亮色指示器 -->
+        <div id="highlight-indicator" style="display: none; position: absolute; top: 12px; left: 12px; z-index: 8; background: rgba(15, 23, 42, 0.85); border: 1px solid var(--panel-border); padding: 8px 12px; border-radius: 20px; align-items: center; gap: 8px; backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+            <div id="highlight-color-swatch" style="width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2);"></div>
+            <span id="highlight-color-name" style="font-size: 0.85rem; color: var(--text-primary); font-weight: 500;">当前高亮色</span>
+            <button onclick="clearColorHighlight()" style="background: rgba(255,255,255,0.1); border: none; border-radius: 50%; width: 20px; height: 20px; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.8rem; font-weight: bold; margin-left: 4px;">&times;</button>
+        </div>
+
+        <div id="empty-overlay" class="empty-canvas-overlay">
+            <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+            <h3>点击右上角载入图纸</h3>
+            <p style="color:var(--text-muted); font-size:0.9rem;">支持双指自由缩放和平移，大界面流畅标记</p>
+            <button class="btn btn-primary" style="margin-top:20px; width: 200px; padding: 14px;" onclick="document.getElementById('file-input').click()">浏览本地相册</button>
+        </div>
+
+        <!-- 悬浮侧边按钮（撤销/重做/手工裁切） -->
+        <div class="floating-controls">
+            <button class="float-btn" id="btn-crop" onclick="toggleAlignMode(!state.grid.alignMode)" title="手工裁切网格范围">
+                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z"/>
+                </svg>
+            </button>
+            <button class="float-btn" id="btn-undo" onclick="undo()" disabled style="margin-top: 10px;">
+                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+            </button>
+            <button class="float-btn" id="btn-redo" onclick="redo()" disabled>
+                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.97 7.22l2.37.78c1.05-3.19 4.06-5.5 7.6-5.5 1.96 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>
+            </button>
+            <button class="float-btn" onclick="resetZoom()" style="margin-top: 10px;">
+                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M15 3l2.3 2.3-3.7 3.7 1.4 1.4 3.7-3.7L21 9V3h-6zm-6 0H3v6l2.3-2.3 3.7 3.7 1.4-1.4-3.7-3.7L9 3zm6 18h6v-6l-2.3 2.3-3.7-3.7-1.4 1.4 3.7 3.7L15 21zm-6 0l-2.3-2.3-3.7 3.7-1.4-1.4 3.7-3.7L3 15v6h6z"/></svg>
+            </button>
+        </div>
+
+        <canvas id="main-canvas"></canvas>
+    </div>
+
+    <!-- 退出全屏大悬浮按钮 -->
+    <button class="exit-fullscreen-btn" onclick="toggleFullscreen()" title="退出全屏">
+        <svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M5.5 0a.5.5 0 0 1 .5.5v4A1.5 1.5 0 0 1 4.5 6h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5zm5 0a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 10 4.5v-4a.5.5 0 0 1 .5-.5zM0 10.5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 6 11.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5zm10 1a1.5 1.5 0 0 1 1.5-1.5h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4z"/></svg>
+    </button>
+
+    <!-- 底部常驻工具条 -->
+    <div class="bottom-toolbar">
+        <div class="tools-group">
+            <div class="tool-btn active" id="tool-brush" onclick="setActiveTool('brush')">
+                <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                <span>标记</span>
+            </div>
+            <div class="tool-btn" id="tool-brush-large" onclick="setActiveTool('brush-large')">
+                <svg viewBox="0 0 24 24"><g transform="scale(1.2) translate(-2,-2)"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></g></svg>
+                <span>大刷</span>
+            </div>
+            <div class="tool-btn" id="tool-eraser" onclick="setActiveTool('eraser')">
+                <svg viewBox="0 0 24 24"><path d="M16.24 7.56l-5.66-5.66c-.78-.78-2.05-.78-2.83 0L1.41 8.24c-.78.78-.78 2.05 0 2.83l5.66 5.66 8.24-8.24-1.07-1.07zM21.2 15.46l-4.59-4.59-8.24 8.24h12.83v-3.65z"/></svg>
+                <span>擦除</span>
+            </div>
+            <div class="tool-btn" id="tool-eraser-large" onclick="setActiveTool('eraser-large')">
+                <svg viewBox="0 0 24 24"><g transform="scale(1.2) translate(-2,-2)"><path d="M16.24 7.56l-5.66-5.66c-.78-.78-2.05-.78-2.83 0L1.41 8.24c-.78.78-.78 2.05 0 2.83l5.66 5.66 8.24-8.24-1.07-1.07zM21.2 15.46l-4.59-4.59-8.24 8.24h12.83v-3.65z"/></g></svg>
+                <span>大擦</span>
+            </div>
+            <div class="tool-btn" id="tool-pan" onclick="setActiveTool('pan')">
+                <svg viewBox="0 0 24 24"><path d="M23 5.5V11c0 5.5-4.5 10-10 10S3 16.5 3 11V5.5c0-1.38 1.12-2.5 2.5-2.5S8 4.12 8 5.5v3h1v-6C9 1.12 10.12 0 11.5 0S14 1.12 14 2.5v6h1v-5C15 2.12 16.12 1 17.5 1S20 2.12 20 3.5v5h1v2c0 1.38 1.12 2.5 2.5 2.5z"/></svg>
+                <span>平移</span>
+            </div>
+            <div class="tool-btn" id="tool-picker" onclick="setActiveTool('picker')">
+                <svg viewBox="0 0 24 24"><path d="M17.41 2C16.9 2 16.39 2.2 16 2.59L12.44 6.15l1.41 1.41L17.26 4c.39-.39 1.02-.39 1.41 0l1.32 1.32c.39.39.39 1.02 0 1.41l-3.56 3.56 1.41 1.41 3.56-3.56c.78-.78.78-2.05 0-2.83L18.83 2.6c-.39-.4-1-.6-1.42-.6zM10.3 8.3L2 16.6V22h5.4l8.3-8.3-5.4-5.4z"/></svg>
+                <span>吸色</span>
+            </div>
+        </div>
+        <div class="menus-group">
+            <div class="tool-btn" style="width:56px;" onclick="openSheet('palette-sheet')">
+                <svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1-.23-.27-.38-.62-.38-.98 0-.85.68-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+                <span style="color:var(--accent-hover); font-weight:600;">色板</span>
+            </div>
+            <div class="tool-btn" onclick="openSheet('settings-sheet')">
+                <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
+                <span>设置</span>
+            </div>
+            <div class="tool-btn" onclick="openProjectManager()">
+                <svg viewBox="0 0 16 16"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5V3h2v-.5A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5V3h1v10.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 13.5V3h1v-.5zM2 3h12v-.5a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5V3H7v-.5A.5.5 0 0 0 6.5 2h-3a.5.5 0 0 0-.5.5V3zm12 1H2v9.5a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 .5-.5V4z"/></svg>
+                <span>项目</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部抽屉遮罩 -->
+    <div class="bottom-sheet-overlay" id="sheet-overlay" onclick="closeAllSheets()"></div>
+
+    <!-- 色板抽屉 -->
+    <div class="bottom-sheet" id="palette-sheet">
+        <div class="sheet-handle" onclick="closeAllSheets()"></div>
+        <div class="sheet-header">
+            <span class="sheet-title">色板与拼豆进度</span>
+            <button class="sheet-close" onclick="closeAllSheets()">&times;</button>
+        </div>
+        <div class="sheet-content">
+            <!-- 进度卡片 -->
+            <div class="progress-card">
+                <div class="progress-header">
+                    <span class="progress-title">总体完成度</span>
+                    <span id="global-progress-percent" class="progress-percent">0.0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div id="global-progress-bar" class="progress-bar-fill"></div>
+                </div>
+                <div class="progress-stats">
+                    <span id="global-progress-beads">0 / 0 颗</span>
+                    <span id="global-progress-remaining">剩余 0 颗</span>
+                </div>
+            </div>
+
+            <!-- 聚焦模式设置 -->
+            <div class="card">
+                <div class="card-body" style="gap:10px;">
+                    <label class="checkbox-label">
+                        <span>开启单色高亮聚焦 (推荐)</span>
+                        <span class="switch">
+                            <input type="checkbox" id="focus-mode-checkbox" checked onchange="toggleFocusMode(this.checked)">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>非选中色遮罩暗度 <span id="dim-opacity-val" class="value-display">85%</span></label>
+                        <input type="range" id="dim-opacity" min="30" max="98" value="85" oninput="updateDimOpacity(this.value)">
+                    </div>
+                </div>
+            </div>
+
+            <input type="text" id="color-search" placeholder="搜索色号、备注或 HEX..." oninput="filterColors(this.value)">
+
+            <div class="color-list" id="color-list-container">
+                <!-- 由 JavaScript 动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置抽屉 -->
+    <div class="bottom-sheet" id="settings-sheet">
+        <div class="sheet-handle" onclick="closeAllSheets()"></div>
+        <div class="sheet-header">
+            <span class="sheet-title">配置与辅助线</span>
+            <button class="sheet-close" onclick="closeAllSheets()">&times;</button>
+        </div>
+        <div class="sheet-content">
+            <!-- 网格规格 -->
+            <div class="card">
+                <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                    <span>网格规格设置</span>
+                    <button onclick="toggleGridAspectLock()" id="grid-lock-btn" style="background:rgba(255,255,255,0.06); border:1px solid var(--panel-border); border-radius:6px; color:var(--cyan-color); cursor:pointer; display:flex; align-items:center; gap:6px; font-size:0.85rem; padding: 4px 8px;" title="点击锁定/取消锁定宽高">
+                        <!-- 锁闭图标 -->
+                        <svg id="grid-lock-icon-locked" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                            <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+                        </svg>
+                        <!-- 开锁图标 -->
+                        <svg id="grid-lock-icon-unlocked" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display:none;">
+                            <path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/>
+                        </svg>
+                        <span id="grid-lock-text">已锁定</span>
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label style="display:flex; justify-content:space-between; align-items:center;">
+                            <span>横向列数 (宽)</span>
+                            <input type="number" id="cols-val" value="104" min="5" max="300" onchange="directSetGridCount('cols', this.value)" style="width:64px; background:rgba(255,255,255,0.05); border:1px solid var(--panel-border); border-radius:4px; color:var(--text-primary); text-align:center; font-size:0.85rem; padding:2px 4px;">
+                        </label>
+                        <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                            <button class="btn btn-sm" style="padding: 4px 12px; font-weight:bold; font-size:1.1rem;" onclick="changeGridCount('cols', -1)">-</button>
+                            <input type="range" id="grid-cols" min="5" max="300" value="104" oninput="updateGridDimensions('cols')" style="flex:1;">
+                            <button class="btn btn-sm" style="padding: 4px 12px; font-weight:bold; font-size:1.1rem;" onclick="changeGridCount('cols', 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top:12px;">
+                        <label style="display:flex; justify-content:space-between; align-items:center;">
+                            <span>纵向行数 (高)</span>
+                            <input type="number" id="rows-val" value="104" min="5" max="300" onchange="directSetGridCount('rows', this.value)" style="width:64px; background:rgba(255,255,255,0.05); border:1px solid var(--panel-border); border-radius:4px; color:var(--text-primary); text-align:center; font-size:0.85rem; padding:2px 4px;">
+                        </label>
+                        <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                            <button class="btn btn-sm" style="padding: 4px 12px; font-weight:bold; font-size:1.1rem;" onclick="changeGridCount('rows', -1)">-</button>
+                            <input type="range" id="grid-rows" min="5" max="300" value="104" oninput="updateGridDimensions('rows')" style="flex:1;">
+                            <button class="btn btn-sm" style="padding: 4px 12px; font-weight:bold; font-size:1.1rem;" onclick="changeGridCount('rows', 1)">+</button>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:12px;">
+                        <button class="btn btn-sm" style="flex:1" onclick="setGridPreset(29, 29)">29×29</button>
+                        <button class="btn btn-sm" style="flex:1" onclick="setGridPreset(58, 58)">58×58</button>
+                        <button class="btn btn-sm" style="flex:1" onclick="setGridPreset(104, 104)">104×104</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具与辅助线 -->
+            <div class="card">
+                <div class="card-header">工具与辅助线</div>
+                <div class="card-body">
+                    <label class="checkbox-label">
+                        <span>显示网格坐标刻度(5,10...)</span>
+                        <span class="switch">
+                            <input type="checkbox" id="show-coordinates" checked onchange="toggleCoordinates(this.checked)">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <label class="checkbox-label">
+                        <span style="color:var(--pink-color);">滑动仅标记当前高亮色 (防误触)</span>
+                        <span class="switch">
+                            <input type="checkbox" id="only-mark-selected" checked onchange="toggleOnlyMarkSelected(this.checked)">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <div class="form-group" style="margin-top:10px;">
+                        <label>标记形状</label>
+                        <select id="mark-style" onchange="updateMarkStyle(this.value)">
+                            <option value="dim" selected>半透明变暗 (推荐)</option>
+                            <option value="cross">交叉斜线 X</option>
+                            <option value="check">勾号 ✓</option>
+                            <option value="dot">中心圆点 •</option>
+                            <option value="solid">完全涂黑</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图像微调校准 -->
+            <div class="card">
+                <div class="card-header">提取降噪与微调对位</div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>相近色合并容差 <span id="tolerance-val" class="value-display">20</span></label>
+                        <input type="range" id="tolerance" min="0" max="150" value="20" oninput="updateTolerance(this.value)">
+                    </div>
+                    
+                    <label class="checkbox-label" style="margin-top:8px;">
+                        <span>启用偏移微调 (针对带白边/歪斜的图纸)</span>
+                        <span class="switch">
+                            <input type="checkbox" id="align-mode-checkbox" onchange="toggleAlignMode(this.checked)">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <div id="align-controls" style="display:none; flex-direction:column; gap:12px; margin-top:10px; background:rgba(0,0,0,0.2); padding:16px; border-radius:8px;">
+                        <label class="checkbox-label" style="margin-bottom:6px;">
+                            <span>边缘磁力吸附 (拖拽时自动吸附)</span>
+                            <span class="switch">
+                                <input type="checkbox" id="magnetic-snap-checkbox" onchange="toggleMagneticSnap(this.checked)">
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+                        <div class="form-group">
+                            <label>水平偏移 X <span id="offset-x-val" class="value-display">0px</span></label>
+                            <input type="range" id="offset-x" min="-100" max="100" value="0" oninput="updateAlignOffset()">
+                        </div>
+                        <div class="form-group">
+                            <label>垂直偏移 Y <span id="offset-y-val" class="value-display">0px</span></label>
+                            <input type="range" id="offset-y" min="-100" max="100" value="0" oninput="updateAlignOffset()">
+                        </div>
+                        <div class="form-group">
+                            <label>水平缩放 W <span id="width-scale-val" class="value-display">100%</span></label>
+                            <input type="range" id="width-scale" min="80" max="120" value="100" oninput="updateAlignScale()">
+                        </div>
+                        <div class="form-group">
+                            <label>垂直缩放 H <span id="height-scale-val" class="value-display">100%</span></label>
+                            <input type="range" id="height-scale" min="80" max="120" value="100" oninput="updateAlignScale()">
+                        </div>
+                        <button class="btn btn-sm" onclick="resetAlignSettings()">重置微调</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据备份 -->
+            <div class="card" style="margin-bottom: 20px;">
+                <div class="card-header">数据与迁移</div>
+                <div class="card-body">
+                    <button class="btn btn-primary" onclick="exportProjectData()">导出项目进度备份 (.bead)</button>
+                    <button class="btn" onclick="document.getElementById('backup-input').click()">导入进度备份</button>
+                    <input type="file" id="backup-input" accept=".bead" onchange="importProjectData(event)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 历史项目弹窗 -->
+    <div class="bottom-sheet-overlay" id="project-modal-overlay" style="z-index: 55;">
+        <div class="modal" id="project-modal">
+            <div class="modal-header">
+                <span>历史制作记录</span>
+                <button class="sheet-close" onclick="closeProjectManager()">&times;</button>
+            </div>
+            <div class="modal-body" id="project-list-container">
+                <!-- 列表 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示框容器 -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        // ------------------ 状态管理 ------------------
+        const state = {
+            projects: [],         
+            currentProject: null, 
+            img: null,            
+            gridColors: [],       
+            palette: [],          
+            paletteMap: {},       
+            selectedColor: null,  
+            history: [],          
+            redoHistory: [],      
+            currentStroke: [],    
+            draggedCells: new Set(), 
+            totalBeads: 0,
+            totalMarked: 0,
+            tools: {
+                active: 'brush',                 
+                onlyMarkSelectedColor: true, // 手机端默认开启防误触     
+                markStyle: 'dim',              
+                highlightDimOpacity: 0.85,       
+                focusMode: true,
+                lastMarkTool: 'brush'
+            },
+            grid: {
+                cols: 104, rows: 104,
+                offsetX: 0, offsetY: 0,
+                width: 0, height: 0,
+                alignMode: false,
+                lineColor: 'rgba(255, 255, 255, 0.18)',
+                majorLineColor: 'rgba(255, 255, 255, 0.45)',
+                majorInterval: 5,
+                showCoordinates: true,
+                tolerance: 20,
+                aspectLocked: true,
+                magneticSnap: false 
+            },
+            canvas: { scale: 1, panX: 0, panY: 0 },
+            touch: {
+                pointers: new Map(), 
+                initDist: 0,         
+                initScale: 1,        
+                initPanX: 0, initPanY: 0,
+                worldCenter: null,
+                lastCell: null,
+                lastWorldPos: null
+            }
+        };
+
+        const canvas = document.getElementById('main-canvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.querySelector('.canvas-wrapper');
+        const emptyOverlay = document.getElementById('empty-overlay');
+        const colorListContainer = document.getElementById('color-list-container');
+        const toastContainer = document.getElementById('toast-container');
+
+        // ------------------ IndexedDB 数据库 ------------------
+        let db = null;
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open("PerlerBeadDB_Mobile", 1);
+                request.onupgradeneeded = function(e) {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains("projects")) {
+                        database.createObjectStore("projects", { keyPath: "id" });
+                    }
+                };
+                request.onsuccess = function(e) { db = e.target.result; resolve(db); };
+                request.onerror = function(e) { showToast('存储打开失败', 'error'); reject(e); };
+            });
+        }
+        async function dbSaveProject(project) {
+            if (!db) return;
+            return new Promise((resolve) => {
+                const tx = db.transaction(["projects"], "readwrite");
+                const store = tx.objectStore("projects");
+                const req = store.put(project);
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => resolve(false);
+            });
+        }
+        async function dbLoadProject(id) {
+            if (!db) return null;
+            return new Promise((resolve) => {
+                const tx = db.transaction(["projects"], "readonly");
+                const store = tx.objectStore("projects");
+                const req = store.get(id);
+                req.onsuccess = (e) => resolve(e.target.result || null);
+                req.onerror = () => resolve(null);
+            });
+        }
+        async function dbDeleteProject(id) {
+            if (!db) return;
+            return new Promise((resolve) => {
+                const tx = db.transaction(["projects"], "readwrite");
+                const store = tx.objectStore("projects");
+                const req = store.delete(id);
+                req.onsuccess = () => resolve(true);
+            });
+        }
+        async function dbListProjects() {
+            if (!db) return [];
+            return new Promise((resolve) => {
+                const tx = db.transaction(["projects"], "readonly");
+                const store = tx.objectStore("projects");
+                const req = store.getAll();
+                req.onsuccess = (e) => {
+                    const list = e.target.result || [];
+                    list.sort((a,b) => b.lastUpdated - a.lastUpdated);
+                    resolve(list);
+                };
+                req.onerror = () => resolve([]);
+            });
+        }
+
+        // ------------------ 弹窗与抽屉 UI 逻辑 ------------------
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerText = message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.4s';
+                toast.style.opacity = 0;
+                setTimeout(() => toast.remove(), 400);
+            }, 2500);
+        }
+
+        function toggleFullscreen() {
+            document.body.classList.toggle('fullscreen');
+            setTimeout(resizeCanvas, 50); // 布局变化后重置画布尺寸
+        }
+
+        function openSheet(id) {
+            document.getElementById('sheet-overlay').classList.add('active');
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeAllSheets() {
+            document.getElementById('sheet-overlay').classList.remove('active');
+            document.querySelectorAll('.bottom-sheet').forEach(el => el.classList.remove('active'));
+        }
+
+        async function openProjectManager() {
+            document.getElementById('project-modal-overlay').classList.add('active');
+            document.getElementById('project-modal').classList.add('active');
+            const projects = await dbListProjects();
+            const listContainer = document.getElementById('project-list-container');
+            listContainer.innerHTML = '';
+
+            if (projects.length === 0) {
+                listContainer.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding: 20px;">暂无历史项目</div>';
+                return;
+            }
+
+            projects.forEach(p => {
+                const markedCount = Object.keys(p.marks).length;
+                const ratio = ((markedCount / (p.gridCols * p.gridRows)) * 100).toFixed(1);
+                const dateStr = new Date(p.lastUpdated).toLocaleDateString('zh-CN');
+
+                const item = document.createElement('div');
+                item.className = 'project-item';
+                item.innerHTML = `
+                    <div style="flex:1;" onclick="selectProjectFromManager('${p.id}')">
+                        <div class="project-item-name">${p.name}</div>
+                        <div class="project-item-meta">规格: ${p.gridCols}×${p.gridRows} | 完成度: ${ratio}% | ${dateStr}</div>
+                    </div>
+                    <button class="btn btn-sm" style="width:100%; border-color:var(--danger-color); color:var(--danger-color);" onclick="deleteProjectFromManager('${p.id}', event)">删除记录</button>
+                `;
+                listContainer.appendChild(item);
+            });
+        }
+
+        function closeProjectManager() {
+            document.getElementById('project-modal-overlay').classList.remove('active');
+            document.getElementById('project-modal').classList.remove('active');
+        }
+
+        // ------------------ 辅助计算 ------------------
+        function getStringHash(str) {
+            let hash = 5381;
+            for (let i = 0; i < Math.min(str.length, 100000); i += 7) {
+                hash = ((hash << 5) + hash) + str.charCodeAt(i);
+                hash = hash & hash;
+            }
+            return Math.abs(hash).toString(36);
+        }
+
+        function getColorDistance(hex1, hex2) {
+            const c1 = hexToRgb(hex1);
+            const c2 = hexToRgb(hex2);
+            const rMean = (c1.r + c2.r) / 2;
+            const r = c1.r - c2.r;
+            const g = c1.g - c2.g;
+            const b = c1.b - c2.b;
+            return Math.sqrt((2 + rMean / 256) * r * r + 4 * g * g + (2 + (255 - rMean) / 256) * b * b);
+        }
+
+        function hexToRgb(hex) {
+            const num = parseInt(hex.slice(1), 16);
+            return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+        }
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+        }
+        function isLightColor(hex) {
+            const rgb = hexToRgb(hex);
+            return ((rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000) > 140;
+        }
+
+        // ------------------ 图像加载与处理 ------------------
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const rawUrl = event.target.result;
+                
+                // 自动对超大图像进行等比例降采样和压缩，防止超出 IndexedDB 配额
+                const tempImg = new Image();
+                tempImg.onload = function() {
+                    const MAX_SIZE = 1600; // 拼豆对位最大边 1600px 足矣
+                    if (tempImg.width > MAX_SIZE || tempImg.height > MAX_SIZE) {
+                        let w = tempImg.width;
+                        let h = tempImg.height;
+                        if (w > h) {
+                            h = Math.round(h * MAX_SIZE / w);
+                            w = MAX_SIZE;
+                        } else {
+                            w = Math.round(w * MAX_SIZE / h);
+                            h = MAX_SIZE;
+                        }
+                        const compressCanvas = document.createElement('canvas');
+                        compressCanvas.width = w;
+                        compressCanvas.height = h;
+                        const compressCtx = compressCanvas.getContext('2d');
+                        compressCtx.drawImage(tempImg, 0, 0, w, h);
+                        
+                        // 压缩为 jpeg, 0.85 质量
+                        const compressedUrl = compressCanvas.toDataURL('image/jpeg', 0.85);
+                        const imgId = getStringHash(compressedUrl);
+                        checkAndLoadProject(imgId, file.name, compressedUrl);
+                    } else {
+                        const imgId = getStringHash(rawUrl);
+                        checkAndLoadProject(imgId, file.name, rawUrl);
+                    }
+                };
+                tempImg.src = rawUrl;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function checkAndLoadProject(id, name, dataUrl) {
+            const exist = await dbLoadProject(id);
+            if (exist) {
+                if (confirm(`检测到该图纸有保存的进度，是否恢复？`)) {
+                    loadProjectObject(exist);
+                    return;
+                }
+            }
+            createNewProject(id, name, dataUrl);
+        }
+
+        function autoDetectGridBounds(img) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = img.width;
+            tempCanvas.height = img.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(img, 0, 0);
+            try {
+                const imgData = tempCtx.getImageData(0, 0, img.width, img.height);
+                const data = imgData.data;
+                const w = img.width;
+                const h = img.height;
+
+                /* 辅助背景判定 */
+                function isBg(x, y) {
+                    const idx = (y * w + x) * 4;
+                    const a = data[idx + 3];
+                    if (a < 30) return true;
+                    const r = data[idx];
+                    const g = data[idx + 1];
+                    const b = data[idx + 2];
+                    return r > 215 && g > 215 && b > 215; /* 浅白背景判定 */
+                }
+
+                let left = 0, right = w - 1, top = 0, bottom = h - 1;
+
+                /* 从左向右扫：提高阈值为 5% 采样像素以无视稀疏的坐标数字 */
+                for (let x = 0; x < w; x++) {
+                    let nonBgCount = 0;
+                    for (let y = 0; y < h; y += 4) {
+                        if (!isBg(x, y)) nonBgCount++;
+                    }
+                    if (nonBgCount > (h / 4) * 0.05) {
+                        left = Math.max(0, x - 2);
+                        break;
+                    }
+                }
+
+                /* 从右向左扫 */
+                for (let x = w - 1; x >= 0; x--) {
+                    let nonBgCount = 0;
+                    for (let y = 0; y < h; y += 4) {
+                        if (!isBg(x, y)) nonBgCount++;
+                    }
+                    if (nonBgCount > (h / 4) * 0.05) {
+                        right = Math.min(w - 1, x + 2);
+                        break;
+                    }
+                }
+
+                /* 从上向下扫 */
+                for (let y = 0; y < h; y++) {
+                    let nonBgCount = 0;
+                    for (let x = 0; x < w; x += 4) {
+                        if (!isBg(x, y)) nonBgCount++;
+                    }
+                    if (nonBgCount > (w / 4) * 0.05) {
+                        top = Math.max(0, y - 2);
+                        break;
+                    }
+                }
+
+                /* 从下向上扫 */
+                for (let y = h - 1; y >= 0; y--) {
+                    let nonBgCount = 0;
+                    for (let x = 0; x < w; x += 4) {
+                        if (!isBg(x, y)) nonBgCount++;
+                    }
+                    if (nonBgCount > (w / 4) * 0.05) {
+                        bottom = Math.min(h - 1, y + 2);
+                        break;
+                    }
+                }
+
+                const cropW = right - left + 1;
+                const cropH = bottom - top + 1;
+                /* 防止误检全空图像导致无限小，包围盒过小时退回全图 */
+                if (cropW < w * 0.1 || cropH < h * 0.1) {
+                    return { left: 0, top: 0, width: w, height: h };
+                }
+                return { left, top, width: cropW, height: cropH };
+            } catch (e) {
+                console.error("自动边界检测失败:", e);
+                return { left: 0, top: 0, width: img.width, height: img.height };
+            }
+        }
+
+        /* 水平和垂直双向自相关格子像素大小探测，实现 100% 精准识别格数 */
+        function estimateGridCellSize(imgData, bounds, direction) {
+            const data = imgData.data;
+            const imgW = imgData.width;
+            const imgH = imgData.height;
+            
+            const left = Math.round(bounds.left);
+            const right = Math.round(bounds.left + bounds.width);
+            const top = Math.round(bounds.top);
+            const bottom = Math.round(bounds.top + bounds.height);
+            
+            const diffs = [];
+            
+            if (direction === 'horizontal') {
+                const sampleYLines = [
+                    Math.round(top + bounds.height * 0.25),
+                    Math.round(top + bounds.height * 0.50),
+                    Math.round(top + bounds.height * 0.75)
+                ];
+                for (let x = left + 1; x < right; x++) {
+                    let maxDiff = 0;
+                    for (const y of sampleYLines) {
+                        if (y < 0 || y >= imgH) continue;
+                        const idx1 = (y * imgW + x) * 4;
+                        const idx2 = (y * imgW + x - 1) * 4;
+                        const dR = data[idx1] - data[idx2];
+                        const dG = data[idx1+1] - data[idx2+1];
+                        const dB = data[idx1+2] - data[idx2+2];
+                        const diff = Math.abs(dR) + Math.abs(dG) + Math.abs(dB);
+                        if (diff > maxDiff) maxDiff = diff;
+                    }
+                    diffs.push(maxDiff);
+                }
+            } else {
+                const sampleXLines = [
+                    Math.round(left + bounds.width * 0.25),
+                    Math.round(left + bounds.width * 0.50),
+                    Math.round(left + bounds.width * 0.75)
+                ];
+                for (let y = top + 1; y < bottom; y++) {
+                    let maxDiff = 0;
+                    for (const x of sampleXLines) {
+                        if (x < 0 || x >= imgW) continue;
+                        const idx1 = (y * imgW + x) * 4;
+                        const idx2 = ((y - 1) * imgW + x) * 4;
+                        const dR = data[idx1] - data[idx2];
+                        const dG = data[idx1+1] - data[idx2+1];
+                        const dB = data[idx1+2] - data[idx2+2];
+                        const diff = Math.abs(dR) + Math.abs(dG) + Math.abs(dB);
+                        if (diff > maxDiff) maxDiff = diff;
+                    }
+                    diffs.push(maxDiff);
+                }
+            }
+            
+            let bestD = 15;
+            let maxAC = -1;
+            const minD = 6;
+            const sizeLimit = direction === 'horizontal' ? bounds.width : bounds.height;
+            const maxD = Math.min(80, Math.round(sizeLimit / 5));
+            
+            for (let d = minD; d <= maxD; d++) {
+                let sum = 0;
+                let count = 0;
+                for (let i = 0; i < diffs.length - d; i++) {
+                    sum += diffs[i] * diffs[i + d];
+                    count++;
+                }
+                const ac = sum / count;
+                if (ac > maxAC) {
+                    maxAC = ac;
+                    bestD = d;
+                }
+            }
+            return bestD;
+        }
+
+        function createNewProject(id, name, dataUrl) {
+            const img = new Image();
+            img.onload = function() {
+                /* 运行图像边缘检测自动过滤大白边与说明文字 */
+                const bounds = autoDetectGridBounds(img);
+
+                let defaultCols = 104, defaultRows = 104;
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = img.width;
+                tempCanvas.height = img.height;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(img, 0, 0);
+                try {
+                    const imgData = tempCtx.getImageData(0, 0, img.width, img.height);
+                    /* 双向各自进行自相关估算格子物理尺寸 */
+                    const cellW = estimateGridCellSize(imgData, bounds, 'horizontal');
+                    const cellH = estimateGridCellSize(imgData, bounds, 'vertical');
+                    
+                    defaultCols = Math.round(bounds.width / cellW);
+                    defaultRows = Math.round(bounds.height / cellH);
+                    
+                    if (defaultCols < 5 || defaultCols > 300) defaultCols = 104;
+                    if (defaultRows < 5 || defaultRows > 300) defaultRows = 104;
+                } catch(err) {
+                    console.error("自估算格子大小失败，降级回退默认值:", err);
+                    if (img.width <= 160 && img.height <= 160) {
+                        defaultCols = img.width; defaultRows = img.height;
+                    }
+                }
+
+                const proj = {
+                    id, name,
+                    gridCols: defaultCols, gridRows: defaultRows,
+                    gridOffsetX: bounds.left, 
+                    gridOffsetY: bounds.top,
+                    gridWidth: bounds.width, 
+                    gridHeight: bounds.height,
+                    colorTolerance: 20,
+                    imageDataUrl: dataUrl,
+                    marks: {}, colorNotes: {},
+                    lastUpdated: Date.now()
+                };
+                loadProjectObject(proj);
+            };
+            img.src = dataUrl;
+        }
+
+        function findMagneticSnap(edge, targetVal) {
+            if (!state.grid.magneticSnap) return targetVal;
+            if (!state.img || !state.imgPixels) return targetVal;
+            const data = state.imgPixels.data;
+            const w = state.imgPixels.w;
+            const h = state.imgPixels.h;
+
+            function isBg(x, y) {
+                if (x < 0 || x >= w || y < 0 || y >= h) return true;
+                const idx = (y * w + x) * 4;
+                const a = data[idx + 3];
+                if (a < 30) return true;
+                return data[idx] > 215 && data[idx + 1] > 215 && data[idx + 2] > 215;
+            }
+
+            const snapRange = 15; // 15像素磁力吸附容差
+            let bestVal = targetVal;
+            let maxGradient = 0;
+
+            if (edge === 'left' || edge === 'right') {
+                const startX = Math.max(0, Math.round(targetVal - snapRange));
+                const endX = Math.min(w - 1, Math.round(targetVal + snapRange));
+                const oy = Math.round(state.grid.offsetY);
+                const gh = Math.round(state.grid.height);
+
+                for (let x = startX; x <= endX; x++) {
+                    let nonBgPrev = 0, nonBgCurr = 0;
+                    const sampleCount = 40;
+                    const stepY = Math.max(1, Math.floor(gh / sampleCount));
+                    for (let y = oy; y < oy + gh; y += stepY) {
+                        if (!isBg(x - 1, y)) nonBgPrev++;
+                        if (!isBg(x, y)) nonBgCurr++;
+                    }
+                    const gradient = Math.abs(nonBgCurr - nonBgPrev);
+                    if (gradient > maxGradient && gradient > sampleCount * 0.05) {
+                        maxGradient = gradient;
+                        bestVal = x;
+                    }
+                }
+            } else if (edge === 'top' || edge === 'bottom') {
+                const startY = Math.max(0, Math.round(targetVal - snapRange));
+                const endY = Math.min(h - 1, Math.round(targetVal + snapRange));
+                const ox = Math.round(state.grid.offsetX);
+                const gw = Math.round(state.grid.width);
+
+                for (let y = startY; y <= endY; y++) {
+                    let nonBgPrev = 0, nonBgCurr = 0;
+                    const sampleCount = 40;
+                    const stepX = Math.max(1, Math.floor(gw / sampleCount));
+                    for (let x = ox; x < ox + gw; x += stepX) {
+                        if (!isBg(x, y - 1)) nonBgPrev++;
+                        if (!isBg(x, y)) nonBgCurr++;
+                    }
+                    const gradient = Math.abs(nonBgCurr - nonBgPrev);
+                    if (gradient > maxGradient && gradient > sampleCount * 0.05) {
+                        maxGradient = gradient;
+                        bestVal = y;
+                    }
+                }
+            }
+
+            return bestVal;
+        }
+
+        function loadProjectObject(proj) {
+            // 每次加载项目均默认关闭裁切对位模式与磁力吸附，并同步高亮样式
+            toggleAlignMode(false);
+            toggleMagneticSnap(false);
+
+            // 防御性安全处理，补全旧版缓存中缺失的字段
+            if (!proj.marks) proj.marks = {};
+            if (!proj.colorNotes) proj.colorNotes = {};
+            if (proj.gridCols === undefined) proj.gridCols = 104;
+            if (proj.gridRows === undefined) proj.gridRows = 104;
+            if (proj.colorTolerance === undefined) proj.colorTolerance = 20;
+
+            state.currentProject = proj;
+            state.selectedColor = null;
+            if (typeof updateHighlightIndicator === 'function') updateHighlightIndicator();
+            if (typeof updateGridLockUI === 'function') updateGridLockUI();
+            
+            document.getElementById('grid-cols').value = proj.gridCols;
+            document.getElementById('grid-rows').value = proj.gridRows;
+            
+            const colsValEl = document.getElementById('cols-val');
+            const rowsValEl = document.getElementById('rows-val');
+            if (colsValEl) {
+                if (colsValEl.tagName === 'INPUT') colsValEl.value = proj.gridCols;
+                else colsValEl.innerText = proj.gridCols;
+            }
+            if (rowsValEl) {
+                if (rowsValEl.tagName === 'INPUT') rowsValEl.value = proj.gridRows;
+                else rowsValEl.innerText = proj.gridRows;
+            }
+
+            document.getElementById('tolerance').value = proj.colorTolerance;
+            document.getElementById('tolerance-val').innerText = proj.colorTolerance;
+            
+            state.grid.cols = proj.gridCols;
+            state.grid.rows = proj.gridRows;
+            state.grid.baseCols = proj.gridCols; // 初始化标记重映射基准 cols
+            state.grid.baseRows = proj.gridRows; // 初始化标记重映射基准 rows
+            state.grid.tolerance = proj.colorTolerance;
+
+            state.img = new Image();
+            state.img.onload = function() {
+                // 离屏渲染并缓存全图像素数据，用于极速边缘梯度磁力吸附，避免在 pointermove 中高频调用慢速的 getImageData
+                try {
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = state.img.width;
+                    tempCanvas.height = state.img.height;
+                    const tempCtx = tempCanvas.getContext('2d');
+                    tempCtx.drawImage(state.img, 0, 0);
+                    const imgData = tempCtx.getImageData(0, 0, state.img.width, state.img.height);
+                    state.imgPixels = {
+                        data: imgData.data,
+                        w: state.img.width,
+                        h: state.img.height
+                    };
+                } catch (e) {
+                    console.error("缓存原图像素失败，磁力吸附与自动裁剪将降级禁用:", e);
+                    state.imgPixels = null;
+                }
+
+                // 如果是旧项目，没有以下字段，根据图片尺寸进行合理的默认初始化
+                if (proj.gridOffsetX === undefined) proj.gridOffsetX = 0;
+                if (proj.gridOffsetY === undefined) proj.gridOffsetY = 0;
+                if (proj.gridWidth === undefined) proj.gridWidth = state.img.width;
+                if (proj.gridHeight === undefined) proj.gridHeight = state.img.height;
+
+                state.grid.offsetX = proj.gridOffsetX;
+                state.grid.offsetY = proj.gridOffsetY;
+                state.grid.width = proj.gridWidth;
+                state.grid.height = proj.gridHeight;
+
+                document.getElementById('offset-x').value = proj.gridOffsetX;
+                document.getElementById('offset-y').value = proj.gridOffsetY;
+                document.getElementById('offset-x-val').innerText = `${proj.gridOffsetX}px`;
+                document.getElementById('offset-y-val').innerText = `${proj.gridOffsetY}px`;
+
+                emptyOverlay.style.display = 'none';
+                state.history = []; state.redoHistory = [];
+                updateHistoryButtons();
+
+                const wScale = Math.round((proj.gridWidth / state.img.width) * 100) || 100;
+                const hScale = Math.round((proj.gridHeight / state.img.height) * 100) || 100;
+                document.getElementById('width-scale').value = wScale;
+                document.getElementById('height-scale').value = hScale;
+                document.getElementById('width-scale-val').innerText = `${wScale}%`;
+                document.getElementById('height-scale-val').innerText = `${hScale}%`;
+                
+                resetZoom();
+                analyzeImageColors();
+                showToast('项目载入成功', 'success');
+            };
+            state.img.src = proj.imageDataUrl;
+        }
+
+        // ------------------ 色彩提取与聚类 ------------------
+        let analyzeDebounceTimer = null;
+        function analyzeImageColors() {
+            if (!state.img) return;
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = state.img.width; offCanvas.height = state.img.height;
+            const offCtx = offCanvas.getContext('2d');
+            offCtx.drawImage(state.img, 0, 0);
+
+            const cols = state.grid.cols, rows = state.grid.rows;
+            state.gridColors = [];
+            for (let r = 0; r < rows; r++) state.gridColors.push(new Array(cols).fill('#ffffff'));
+
+            const cellW = state.grid.width / cols, cellH = state.grid.height / rows;
+            const imgW = state.img.width, imgH = state.img.height;
+            const imgData = offCtx.getImageData(0, 0, imgW, imgH);
+            const data = imgData.data;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cx = Math.floor(state.grid.offsetX + c * cellW + cellW / 2);
+                    const cy = Math.floor(state.grid.offsetY + r * cellH + cellH / 2);
+                    if (cx >= 0 && cx < imgW && cy >= 0 && cy < imgH) {
+                        const idx = (cy * imgW + cx) * 4;
+                        const alpha = data[idx + 3];
+                        state.gridColors[r][c] = alpha < 30 ? '#00000000' : rgbToHex(data[idx], data[idx + 1], data[idx + 2]);
+                    } else {
+                        state.gridColors[r][c] = '#00000000';
+                    }
+                }
+            }
+
+            const rawCounts = {};
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const color = state.gridColors[r][c];
+                    if (color !== '#00000000') rawCounts[color] = (rawCounts[color] || 0) + 1;
+                }
+            }
+
+            const sorted = Object.keys(rawCounts).map(hex => ({ hex, count: rawCounts[hex] })).sort((a,b) => b.count - a.count);
+            const mergedMap = {}, activeColors = [];
+            const tol = state.grid.tolerance;
+
+            for (let i = 0; i < sorted.length; i++) {
+                const target = sorted[i];
+                if (mergedMap[target.hex]) continue;
+                activeColors.push(target);
+                for (let j = i + 1; j < sorted.length; j++) {
+                    const cmp = sorted[j];
+                    if (!mergedMap[cmp.hex] && getColorDistance(target.hex, cmp.hex) <= tol) {
+                        mergedMap[cmp.hex] = target.hex;
+                        target.count += cmp.count;
+                    }
+                }
+            }
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (mergedMap[state.gridColors[r][c]]) {
+                        state.gridColors[r][c] = mergedMap[state.gridColors[r][c]];
+                    }
+                }
+            }
+
+            state.palette = activeColors.map(item => ({
+                hex: item.hex, count: item.count, marked: 0,
+                note: state.currentProject.colorNotes[item.hex] || ""
+            })).sort((a,b) => b.count - a.count);
+
+            state.paletteMap = {};
+            state.palette.forEach(p => {
+                state.paletteMap[p.hex] = p;
+            });
+
+            updatePaletteMarkStats();
+            renderColorPaletteUI();
+            draw();
+            if (typeof updateHighlightIndicator === 'function') updateHighlightIndicator();
+        }
+
+        // ------------------ 状态与 UI 增量更新 ------------------
+        function updatePaletteMarkStats() {
+            state.palette.forEach(p => p.marked = 0);
+            state.totalBeads = 0;
+            state.totalMarked = 0;
+
+            for (let r = 0; r < state.grid.rows; r++) {
+                for (let c = 0; c < state.grid.cols; c++) {
+                    const color = state.gridColors[r][c];
+                    if (color === '#00000000') continue;
+                    state.totalBeads++;
+                    if (state.currentProject.marks[`${c},${r}`] === true) {
+                        state.totalMarked++;
+                        const palItem = state.paletteMap[color];
+                        if (palItem) palItem.marked++;
+                    }
+                }
+            }
+            updateGlobalProgressUI();
+        }
+
+        function updateGlobalProgressUI() {
+            const percent = state.totalBeads > 0 ? (state.totalMarked / state.totalBeads * 100) : 0;
+            document.getElementById('global-progress-percent').innerText = `${percent.toFixed(1)}%`;
+            document.getElementById('global-progress-bar').style.width = `${percent}%`;
+            document.getElementById('global-progress-beads').innerText = `${state.totalMarked} / ${state.totalBeads} 颗`;
+            document.getElementById('global-progress-remaining').innerText = `剩 ${state.totalBeads - state.totalMarked} 颗`;
+        }
+
+        function renderColorPaletteUI() {
+            const query = document.getElementById('color-search').value.toLowerCase();
+            colorListContainer.innerHTML = '';
+
+            state.palette.forEach(item => {
+                if (query && !item.note.toLowerCase().includes(query) && !item.hex.toLowerCase().includes(query)) return;
+                
+                const pct = item.count > 0 ? (item.marked / item.count * 100) : 0;
+                const isSelected = state.selectedColor === item.hex;
+
+                const div = document.createElement('div');
+                div.className = `color-item ${isSelected ? 'active' : ''}`;
+                div.onclick = (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.closest('.color-action-btn')) return;
+                    state.selectedColor = isSelected ? null : item.hex;
+                    renderColorPaletteUI();
+                    draw();
+                    updateHighlightIndicator();
+                };
+
+                div.innerHTML = `
+                    <div class="color-swatch" style="background-color: ${item.hex};"></div>
+                    <div class="color-info">
+                        <input type="text" class="color-note-input" value="${item.note}" 
+                            placeholder="填写线号/备注" 
+                            onblur="updateColorNote('${item.hex}', this.value)"
+                            onkeydown="if(event.key==='Enter') this.blur()">
+                        <span style="font-family:monospace; font-size:0.8rem; color:var(--text-muted);">${item.hex.toUpperCase()}</span>
+                    </div>
+                    <div class="color-stats">
+                        <div class="color-percent" id="palette-percent-${item.hex.replace('#', '')}">${pct.toFixed(0)}%</div>
+                        <div class="color-fraction" id="palette-fraction-${item.hex.replace('#', '')}">${item.marked}/${item.count}</div>
+                    </div>
+                    <button class="color-action-btn" title="一键标满" onclick="markAllOfColor('${item.hex}', true)">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+                    </button>
+                    <button class="color-action-btn" title="清空" onclick="markAllOfColor('${item.hex}', false)">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+                    </button>
+                `;
+                colorListContainer.appendChild(div);
+            });
+        }
+
+        function updateColorNote(hex, value) {
+            if (!state.currentProject) return;
+            state.currentProject.colorNotes[hex] = value;
+            const palItem = state.paletteMap[hex];
+            if (palItem) palItem.note = value;
+            debouncedSaveProject();
+        }
+
+        function filterColors() { renderColorPaletteUI(); }
+
+        function markAllOfColor(hex, markState) {
+            if (!state.currentProject) return;
+            const changes = [];
+            for (let r = 0; r < state.grid.rows; r++) {
+                for (let c = 0; c < state.grid.cols; c++) {
+                    if (state.gridColors[r][c] === hex) {
+                        const key = `${c},${r}`;
+                        const isMarked = state.currentProject.marks[key] === true;
+                        if (isMarked !== markState) {
+                            changes.push({ col: c, row: r, oldState: isMarked, newState: markState });
+                            if (markState) state.currentProject.marks[key] = true;
+                            else delete state.currentProject.marks[key];
+                        }
+                    }
+                }
+            }
+            if (changes.length > 0) {
+                pushToHistory({ type: 'mark_change', changes });
+                updatePaletteMarkStats();
+                renderColorPaletteUI();
+                draw();
+                debouncedSaveProject();
+                const msg = markState ? "已批量标记 " : "已批量清空 ";
+                showToast(msg + changes.length + " 个格子");
+            }
+        }
+
+        /* ------------------ 网格与校准设置 ------------------ */
+        function updateGridDimensions(changedSource) {
+            const colsInput = document.getElementById('grid-cols');
+            const rowsInput = document.getElementById('grid-rows');
+            
+            let cols = parseInt(colsInput.value);
+            let rows = parseInt(rowsInput.value);
+            
+            if (state.grid.aspectLocked) {
+                if (changedSource === 'cols') {
+                    rows = cols;
+                    rowsInput.value = cols;
+                } else if (changedSource === 'rows') {
+                    cols = rows;
+                    rowsInput.value = rows;
+                } else {
+                    rows = cols;
+                    rowsInput.value = cols;
+                }
+            }
+
+            state.grid.cols = cols;
+            state.grid.rows = rows;
+            
+            const colsValEl = document.getElementById('cols-val');
+            const rowsValEl = document.getElementById('rows-val');
+            if (colsValEl) {
+                if (colsValEl.tagName === 'INPUT') colsValEl.value = cols;
+                else colsValEl.innerText = cols;
+            }
+            if (rowsValEl) {
+                if (rowsValEl.tagName === 'INPUT') rowsValEl.value = rows;
+                else rowsValEl.innerText = rows;
+            }
+
+            /* 仅仅实时重绘网格线，不去重绘颜色或做等比映射，确保拖动极速流畅 */
+            requestDraw();
+            
+            /* 去抖：用户停止拖拽规格条 300ms 后才真正结算映射与颜色解析 */
+            clearTimeout(analyzeDebounceTimer);
+            analyzeDebounceTimer = setTimeout(finalizeGridDimensions, 300);
+        }
+
+        function changeGridCount(type, delta) {
+            const input = document.getElementById(type === 'cols' ? 'grid-cols' : 'grid-rows');
+            let val = parseInt(input.value) + delta;
+            val = Math.max(5, Math.min(300, val));
+            input.value = val;
+            updateGridDimensions(type);
+        }
+
+        function directSetGridCount(type, val) {
+            let v = parseInt(val);
+            if (isNaN(v)) return;
+            v = Math.max(5, Math.min(300, v));
+            document.getElementById(type === 'cols' ? 'grid-cols' : 'grid-rows').value = v;
+            updateGridDimensions(type);
+        }
+
+        function finalizeGridDimensions() {
+            if (!state.currentProject) return;
+            const cols = state.grid.cols;
+            const rows = state.grid.rows;
+
+            /* 取出基准 cols/rows */
+            const baseCols = state.grid.baseCols || state.currentProject.gridCols;
+            const baseRows = state.grid.baseRows || state.currentProject.gridRows;
+
+            state.currentProject.gridCols = cols;
+            state.currentProject.gridRows = rows;
+
+            /* 若规格真的变了，且 marks 中有已点标记，则直接清空已点标记 */
+            if (state.currentProject.marks && Object.keys(state.currentProject.marks).length > 0 && (baseCols !== cols || baseRows !== rows)) {
+                state.currentProject.marks = {};
+                showToast("网格规格已变动，已清空已标记格子");
+            }
+
+            /* 更新基准值 */
+            state.grid.baseCols = cols;
+            state.grid.baseRows = rows;
+
+            /* 重新运行切图颜色并保存 */
+            analyzeImageColors();
+            debouncedSaveProject();
+        }
+        function toggleGridAspectLock() {
+            state.grid.aspectLocked = !state.grid.aspectLocked;
+            updateGridLockUI();
+            if (state.grid.aspectLocked && state.grid.cols !== state.grid.rows) {
+                document.getElementById('grid-rows').value = state.grid.cols;
+                updateGridDimensions();
+            }
+        }
+
+        function updateGridLockUI() {
+            const lockedIcon = document.getElementById('grid-lock-icon-locked');
+            const unlockedIcon = document.getElementById('grid-lock-icon-unlocked');
+            const lockText = document.getElementById('grid-lock-text');
+            const lockBtn = document.getElementById('grid-lock-btn');
+            if (!lockBtn) return;
+            if (state.grid.aspectLocked) {
+                if (lockedIcon) lockedIcon.style.display = 'block';
+                if (unlockedIcon) unlockedIcon.style.display = 'none';
+                lockText.innerText = '已锁定';
+                lockBtn.style.color = 'var(--cyan-color)';
+                lockBtn.style.borderColor = 'rgba(6, 182, 212, 0.3)';
+            } else {
+                if (lockedIcon) lockedIcon.style.display = 'none';
+                if (unlockedIcon) unlockedIcon.style.display = 'block';
+                lockText.innerText = '已解锁';
+                lockBtn.style.color = 'var(--text-secondary)';
+                lockBtn.style.borderColor = 'var(--panel-border)';
+            }
+        }
+        function setGridPreset(c, r) {
+            document.getElementById('grid-cols').value = c; document.getElementById('grid-rows').value = r;
+            updateGridDimensions();
+        }
+        function toggleAlignMode(v) {
+            state.grid.alignMode = v;
+            
+            /* 同步侧边栏开关复选框 */
+            const checkbox = document.getElementById('align-mode-checkbox');
+            if (checkbox) checkbox.checked = v;
+            
+            /* 控制对位调节面板的显示/隐藏 */
+            const controls = document.getElementById('align-controls');
+            if (controls) controls.style.display = v ? 'flex' : 'none';
+            
+            /* 更新右上角裁切按钮的高亮激活状态 */
+            const cropBtn = document.getElementById('btn-crop');
+            if (cropBtn) {
+                if (v) {
+                    cropBtn.classList.add('active');
+                    cropBtn.style.color = 'var(--cyan-color)';
+                    cropBtn.style.background = 'rgba(6, 182, 212, 0.18)';
+                    cropBtn.style.borderColor = 'rgba(6, 182, 212, 0.4)';
+                } else {
+                    cropBtn.classList.remove('active');
+                    cropBtn.style.color = '';
+                    cropBtn.style.background = '';
+                    cropBtn.style.borderColor = '';
+                }
+            }
+            
+            draw();
+        }
+        function toggleMagneticSnap(v) {
+            state.grid.magneticSnap = v;
+            const checkbox = document.getElementById('magnetic-snap-checkbox');
+            if (checkbox) checkbox.checked = v;
+        }
+        function updateAlignOffset() {
+            state.grid.offsetX = parseInt(document.getElementById('offset-x').value);
+            state.grid.offsetY = parseInt(document.getElementById('offset-y').value);
+            document.getElementById('offset-x-val').innerText = `${state.grid.offsetX}px`;
+            document.getElementById('offset-y-val').innerText = `${state.grid.offsetY}px`;
+            if (state.currentProject) { state.currentProject.gridOffsetX = state.grid.offsetX; state.currentProject.gridOffsetY = state.grid.offsetY; }
+            draw();
+            clearTimeout(analyzeDebounceTimer);
+            analyzeDebounceTimer = setTimeout(() => { analyzeImageColors(); debouncedSaveProject(); }, 300);
+        }
+        function updateAlignScale() {
+            if (!state.img) return;
+            const w = parseInt(document.getElementById('width-scale').value) / 100;
+            const h = parseInt(document.getElementById('height-scale').value) / 100;
+            document.getElementById('width-scale-val').innerText = `${Math.round(w*100)}%`;
+            document.getElementById('height-scale-val').innerText = `${Math.round(h*100)}%`;
+            state.grid.width = state.img.width * w; state.grid.height = state.img.height * h;
+            if (state.currentProject) { state.currentProject.gridWidth = state.grid.width; state.currentProject.gridHeight = state.grid.height; }
+            draw();
+            clearTimeout(analyzeDebounceTimer);
+            analyzeDebounceTimer = setTimeout(() => { analyzeImageColors(); debouncedSaveProject(); }, 300);
+        }
+        function resetAlignSettings() {
+            document.getElementById('offset-x').value = 0; document.getElementById('offset-y').value = 0;
+            document.getElementById('width-scale').value = 100; document.getElementById('height-scale').value = 100;
+            updateAlignOffset(); updateAlignScale();
+        }
+        function updateTolerance(v) { document.getElementById('tolerance-val').innerText = v; state.grid.tolerance = parseInt(v); analyzeImageColors(); }
+        function updateMarkStyle(v) { state.tools.markStyle = v; draw(); }
+        function toggleCoordinates(v) { state.grid.showCoordinates = v; draw(); }
+        function toggleOnlyMarkSelected(v) { state.tools.onlyMarkSelectedColor = v; }
+        function toggleFocusMode(v) { state.tools.focusMode = v; draw(); }
+        function updateDimOpacity(v) { document.getElementById('dim-opacity-val').innerText = `${v}%`; state.tools.highlightDimOpacity = v/100; draw(); }
+
+        // ------------------ Canvas 渲染引擎 ------------------
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            canvas.style.width = rect.width + 'px';
+            canvas.style.height = rect.height + 'px';
+            draw();
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function resetZoom() {
+            if (!state.img) return;
+            const rect = canvasWrapper.getBoundingClientRect();
+            const wRatio = rect.width / state.img.width, hRatio = rect.height / state.img.height;
+            state.canvas.scale = Math.min(wRatio, hRatio) * 0.85;
+            state.canvas.panX = (rect.width - state.img.width * state.canvas.scale) / 2;
+            state.canvas.panY = (rect.height - state.img.height * state.canvas.scale) / 2;
+            draw();
+        }
+
+        let drawRequested = false;
+        function requestDraw() {
+            if (drawRequested) return;
+            drawRequested = true;
+            requestAnimationFrame(() => {
+                drawRequested = false;
+                draw();
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // 增加对图片和网格颜色的防御性检查，防止在异步解析完成前发生未定义字段的渲染崩溃
+            if (!state.img || !state.gridColors || state.gridColors.length === 0) return;
+            ctx.save();
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            ctx.translate(state.canvas.panX, state.canvas.panY);
+            ctx.scale(state.canvas.scale, state.canvas.scale);
+
+            // 背景
+            ctx.fillStyle = '#101524'; ctx.fillRect(0, 0, state.img.width, state.img.height);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(state.img, 0, 0);
+
+            const gw = state.grid.width, gh = state.grid.height;
+            const cols = state.grid.cols, rows = state.grid.rows;
+            const cellW = gw / cols, cellH = gh / rows;
+            const ox = state.grid.offsetX, oy = state.grid.offsetY;
+
+            // 聚焦高亮
+            if (state.tools.focusMode && state.selectedColor) {
+                ctx.fillStyle = `rgba(8, 13, 26, ${state.tools.highlightDimOpacity})`;
+                ctx.fillRect(ox, oy, gw, gh);
+                for (let r = 0; r < rows; r++) {
+                    if (!state.gridColors[r]) continue;
+                    for (let c = 0; c < cols; c++) {
+                        if (state.gridColors[r][c] === state.selectedColor) {
+                            const gx = ox + c * cellW, gy = oy + r * cellH;
+                            ctx.drawImage(state.img, gx, gy, cellW, cellH, gx, gy, cellW, cellH);
+                        }
+                    }
+                }
+            }
+
+            // 网格线
+            ctx.beginPath();
+            for (let i = 0; i <= cols; i++) {
+                const x = ox + i * cellW;
+                ctx.strokeStyle = i % state.grid.majorInterval === 0 ? state.grid.majorLineColor : state.grid.lineColor;
+                ctx.lineWidth = (i % state.grid.majorInterval === 0 ? 1.8 : 0.8) / state.canvas.scale;
+                ctx.moveTo(x, oy); ctx.lineTo(x, oy + gh);
+            }
+            for (let j = 0; j <= rows; j++) {
+                const y = oy + j * cellH;
+                ctx.strokeStyle = j % state.grid.majorInterval === 0 ? state.grid.majorLineColor : state.grid.lineColor;
+                ctx.lineWidth = (j % state.grid.majorInterval === 0 ? 1.8 : 0.8) / state.canvas.scale;
+                ctx.moveTo(ox, y); ctx.lineTo(ox + gw, y);
+            }
+            ctx.stroke();
+
+            // 刻度
+            if (state.grid.showCoordinates) {
+                ctx.fillStyle = varColor('--cyan-color');
+                ctx.font = `bold ${Math.max(8, 12 / state.canvas.scale)}px sans-serif`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                for (let i = 0; i < cols; i++) if (i===0 || (i+1)%5===0 || i===cols-1) ctx.fillText(i+1, ox + (i+0.5)*cellW, oy - 4/state.canvas.scale);
+                ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+                for (let j = 0; j < rows; j++) if (j===0 || (j+1)%5===0 || j===rows-1) ctx.fillText(j+1, ox - 4/state.canvas.scale, oy + (j+0.5)*cellH);
+            }
+
+            // 标记
+            if (state.currentProject) {
+                // 开启圆角线帽以美化标记线条
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                for (const key in state.currentProject.marks) {
+                    const [cs, rs] = key.split(',');
+                    const c = parseInt(cs), r = parseInt(rs);
+                    if (c >= cols || r >= rows) continue;
+                    const gx = ox + c * cellW, gy = oy + r * cellH;
+                    const cColor = (state.gridColors[r] && state.gridColors[r][c]) || '#00000000';
+                    const sColor = isLightColor(cColor) ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.7)';
+                    ctx.strokeStyle = ctx.fillStyle = sColor;
+                    // 线条逻辑粗细随格子尺寸自动适配，且保证最细为 1 物理像素，解决大比例放大时线条过细问题
+                    ctx.lineWidth = Math.max(1 / state.canvas.scale, Math.min(cellW, cellH) * 0.12);
+
+                    if (state.tools.markStyle === 'cross') {
+                        ctx.beginPath(); ctx.moveTo(gx+cellW*0.15, gy+cellH*0.15); ctx.lineTo(gx+cellW*0.85, gy+cellH*0.85);
+                        ctx.moveTo(gx+cellW*0.85, gy+cellH*0.15); ctx.lineTo(gx+cellW*0.15, gy+cellH*0.85); ctx.stroke();
+                    } else if (state.tools.markStyle === 'check') {
+                        ctx.beginPath(); ctx.moveTo(gx+cellW*0.25, gy+cellH*0.5); ctx.lineTo(gx+cellW*0.45, gy+cellH*0.75); ctx.lineTo(gx+cellW*0.8, gy+cellH*0.25); ctx.stroke();
+                    } else if (state.tools.markStyle === 'dot') {
+                        ctx.beginPath(); ctx.arc(gx+cellW/2, gy+cellH/2, Math.min(cellW, cellH)*0.2, 0, Math.PI*2); ctx.fill();
+                    } else if (state.tools.markStyle === 'dim') {
+                        /* 1. 整体填充半透明黑色变暗 */
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'; 
+                        ctx.fillRect(gx, gy, cellW, cellH);
+
+                        /* 2. 绘制对比色(sColor)的常规 X 叉 */
+                        ctx.beginPath();
+                        ctx.moveTo(gx + cellW * 0.2, gy + cellH * 0.2);
+                        ctx.lineTo(gx + cellW * 0.8, gy + cellH * 0.8);
+                        ctx.moveTo(gx + cellW * 0.8, gy + cellH * 0.2);
+                        ctx.lineTo(gx + cellW * 0.2, gy + cellH * 0.8);
+                        ctx.stroke();
+                    } else if (state.tools.markStyle === 'solid') {
+                        ctx.fillStyle = '#1c1c1e'; ctx.fillRect(gx, gy, cellW, cellH);
+                    }
+                }
+                // 恢复默认线帽样式
+                ctx.lineCap = 'butt';
+                ctx.lineJoin = 'miter';
+            }
+
+            if (state.grid.alignMode) {
+                ctx.strokeStyle = varColor('--pink-color');
+                ctx.lineWidth = 3 / state.canvas.scale;
+                ctx.strokeRect(ox, oy, gw, gh);
+
+                // 绘制对位模式下的网格边缘拖拽指示块（左、右、上、下边界中点）
+                const handleSize = Math.max(8, 12 / state.canvas.scale);
+                ctx.fillStyle = varColor('--pink-color');
+                
+                // 左边界手柄
+                ctx.fillRect(ox - handleSize/2, oy + gh/2 - handleSize/2, handleSize, handleSize);
+                // 右边界手柄
+                ctx.fillRect(ox + gw - handleSize/2, oy + gh/2 - handleSize/2, handleSize, handleSize);
+                // 上边界手柄
+                ctx.fillRect(ox + gw/2 - handleSize/2, oy - handleSize/2, handleSize, handleSize);
+                // 下边界手柄
+                ctx.fillRect(ox + gw/2 - handleSize/2, oy + gh - handleSize/2, handleSize, handleSize);
+            }
+            ctx.restore();
+        }
+
+        function varColor(cssVar) { return getComputedStyle(document.body).getPropertyValue(cssVar).trim(); }
+
+        // 更新当前高亮色提示条的显示状态
+        function updateHighlightIndicator() {
+            const el = document.getElementById('highlight-indicator');
+            if (!el) return;
+            if (state.selectedColor) {
+                el.style.display = 'flex';
+                document.getElementById('highlight-color-swatch').style.backgroundColor = state.selectedColor;
+                
+                let note = "";
+                if (state.paletteMap && state.paletteMap[state.selectedColor]) {
+                    const palItem = state.paletteMap[state.selectedColor];
+                    if (palItem && palItem.note) note = ` (${palItem.note})`;
+                }
+                document.getElementById('highlight-color-name').innerText = `高亮中: ${state.selectedColor.toUpperCase()}${note}`;
+            } else {
+                el.style.display = 'none';
+            }
+        }
+
+        // 取消颜色高亮并更新 UI
+        function clearColorHighlight() {
+            state.selectedColor = null;
+            renderColorPaletteUI();
+            draw();
+            updateHighlightIndicator();
+            showToast('已取消高亮，显示全图');
+        }
+
+        // ------------------ 交互逻辑：工具与触控手势 ------------------
+        function setActiveTool(tool) {
+            if (tool === 'picker' && state.tools.active === 'picker') {
+                const target = state.tools.lastMarkTool || 'brush';
+                setActiveTool(target);
+                return;
+            }
+            state.tools.active = tool;
+            if (tool.startsWith('brush') || tool.startsWith('eraser')) {
+                state.tools.lastMarkTool = tool;
+            }
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`tool-${tool}`).classList.add('active');
+        }
+
+        let dragAction = null;
+        let startPanX = 0, startPanY = 0;
+        let startMouseX = 0, startMouseY = 0;
+        let isSpacePressed = false;
+
+        function getEvtPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+        function getCell(x, y) {
+            const gx = x - state.grid.offsetX, gy = y - state.grid.offsetY;
+            return { col: Math.floor(gx / (state.grid.width / state.grid.cols)), row: Math.floor(gy / (state.grid.height / state.grid.rows)) };
+        }
+
+        canvas.addEventListener('pointerdown', e => {
+            if (!state.img || !state.currentProject) return;
+            e.preventDefault(); // 阻止浏览器默认行为，防止划动时屏幕上下滚动
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+
+            // 若微调对位模式开启，优先检测并拦截网格四边界线直接拖拽手势 (代替不便的滑块)
+            if (state.grid.alignMode) {
+                const pos = getEvtPos(e);
+                const wx = (pos.x - state.canvas.panX) / state.canvas.scale;
+                const wy = (pos.y - state.canvas.panY) / state.canvas.scale;
+
+                const ox = state.grid.offsetX, oy = state.grid.offsetY;
+                const gw = state.grid.width, gh = state.grid.height;
+                const hitTol = Math.max(16, 24 / state.canvas.scale); // 拖拽热区大小
+
+                let hitEdge = null;
+                const distLeft = Math.abs(wx - ox);
+                const distRight = Math.abs(wx - (ox + gw));
+                const distTop = Math.abs(wy - oy);
+                const distBottom = Math.abs(wy - (oy + gh));
+
+                const inYRange = wy >= oy - hitTol && wy <= oy + gh + hitTol;
+                const inXRange = wx >= ox - hitTol && wx <= ox + gw + hitTol;
+
+                let minDist = hitTol;
+                if (distLeft < minDist && inYRange) { minDist = distLeft; hitEdge = 'left'; }
+                if (distRight < minDist && inYRange) { minDist = distRight; hitEdge = 'right'; }
+                if (distTop < minDist && inXRange) { minDist = distTop; hitEdge = 'top'; }
+                if (distBottom < minDist && inXRange) { minDist = distBottom; hitEdge = 'bottom'; }
+
+                if (hitEdge) {
+                    dragAction = 'resize_grid';
+                    state.touch.draggedEdge = hitEdge;
+                    canvas.style.cursor = (hitEdge === 'left' || hitEdge === 'right') ? 'ew-resize' : 'ns-resize';
+                    return;
+                }
+            }
+
+            if (e.pointerType === 'touch') {
+                state.touch.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (state.touch.pointers.size === 2) {
+                    // 先保存当前正在进行的标记笔划，避免历史丢失
+                    if ((dragAction === 'mark' || dragAction === 'unmark') && state.currentStroke.length > 0) {
+                        pushToHistory({ type: 'mark_change', changes: state.currentStroke });
+                        state.currentStroke = [];
+                        debouncedSaveProject();
+                    }
+                    initPinch(); dragAction = 'pinch'; return;
+                }
+            }
+
+            const pos = getEvtPos(e);
+            const wx = (pos.x - state.canvas.panX) / state.canvas.scale;
+            const wy = (pos.y - state.canvas.panY) / state.canvas.scale;
+            const { col, row } = getCell(wx, wy);
+
+            if (state.tools.active === 'picker') {
+                if (col>=0 && col<state.grid.cols && row>=0 && row<state.grid.rows && state.gridColors && state.gridColors[row] && state.gridColors[row][col] !== '#00000000') {
+                    state.selectedColor = state.gridColors[row][col];
+                    renderColorPaletteUI(); draw();
+                    updateHighlightIndicator();
+                    showToast('已吸取颜色并高亮');
+                } else {
+                    // 点击画布空白区（或外边）：如果当前高亮了某个颜色，则取消高亮聚焦，显示全图
+                    if (state.selectedColor !== null) {
+                        state.selectedColor = null;
+                        renderColorPaletteUI(); draw();
+                        updateHighlightIndicator();
+                        showToast('已取消颜色高亮，显示全图');
+                    }
+                }
+                return;
+            }
+
+            if (state.tools.active === 'pan' || e.button === 2) {
+                dragAction = 'pan';
+                startPanX = state.canvas.panX; startPanY = state.canvas.panY;
+                startMouseX = e.clientX; startMouseY = e.clientY;
+                canvas.style.cursor = 'grabbing';
+                return;
+            }
+
+            if (state.tools.active.startsWith('brush') || state.tools.active.startsWith('eraser')) {
+                if (!state.gridColors) return;
+
+                const isEraser = state.tools.active.startsWith('eraser');
+                let isM = false;
+                let isValidCenter = false;
+
+                if (col>=0 && col<state.grid.cols && row>=0 && row<state.grid.rows && state.gridColors[row]) {
+                    const c = state.gridColors[row][col];
+                    isValidCenter = (c !== '#00000000' && (!state.tools.onlyMarkSelectedColor || !state.selectedColor || c === state.selectedColor));
+                    isM = state.currentProject.marks[`${col},${row}`] === true;
+                }
+
+                if (isEraser) {
+                    dragAction = 'unmark';
+                } else {
+                    dragAction = isValidCenter ? (isM ? 'unmark' : 'mark') : 'mark';
+                }
+
+                state.currentStroke = []; 
+                state.draggedCells.clear();
+                state.touch.lastWorldPos = { x: wx, y: wy }; // 记录滑动起点逻辑世界坐标
+                
+                toggleLargeOrSmall(col, row, dragAction === 'mark');
+            }
+        });
+
+        canvas.addEventListener('pointermove', e => {
+            if (!state.img || !state.currentProject) return;
+            e.preventDefault();
+
+            // 如果处于拖拽修改网格大小模式
+            if (dragAction === 'resize_grid') {
+                const pos = getEvtPos(e);
+                const wx = (pos.x - state.canvas.panX) / state.canvas.scale;
+                const wy = (pos.y - state.canvas.panY) / state.canvas.scale;
+                
+                const edge = state.touch.draggedEdge;
+                // 色彩梯度探测，自动执行磁力边缘吸附
+                const snapVal = findMagneticSnap(edge, edge === 'left' || edge === 'right' ? wx : wy);
+
+                let ox = state.grid.offsetX, oy = state.grid.offsetY;
+                let gw = state.grid.width, gh = state.grid.height;
+
+                if (edge === 'left') {
+                    const delta = snapVal - ox;
+                    if (gw - delta > 20) {
+                        state.grid.offsetX = snapVal;
+                        state.grid.width = gw - delta;
+                    }
+                } else if (edge === 'right') {
+                    const newW = snapVal - ox;
+                    if (newW > 20) {
+                        state.grid.width = newW;
+                    }
+                } else if (edge === 'top') {
+                    const delta = snapVal - oy;
+                    if (gh - delta > 20) {
+                        state.grid.offsetY = snapVal;
+                        state.grid.height = gh - delta;
+                    }
+                } else if (edge === 'bottom') {
+                    const newH = snapVal - oy;
+                    if (newH > 20) {
+                        state.grid.height = newH;
+                    }
+                }
+
+                // 同步更新滑块 input 和 label 文字
+                document.getElementById('offset-x').value = Math.round(state.grid.offsetX);
+                document.getElementById('offset-y').value = Math.round(state.grid.offsetY);
+                document.getElementById('offset-x-val').innerText = `${Math.round(state.grid.offsetX)}px`;
+                document.getElementById('offset-y-val').innerText = `${Math.round(state.grid.offsetY)}px`;
+
+                const wScale = Math.round((state.grid.width / state.img.width) * 100);
+                const hScale = Math.round((state.grid.height / state.img.height) * 100);
+                document.getElementById('width-scale').value = wScale;
+                document.getElementById('height-scale').value = hScale;
+                document.getElementById('width-scale-val').innerText = `${wScale}%`;
+                document.getElementById('height-scale-val').innerText = `${hScale}%`;
+
+                if (state.currentProject) {
+                    state.currentProject.gridOffsetX = state.grid.offsetX;
+                    state.currentProject.gridOffsetY = state.grid.offsetY;
+                    state.currentProject.gridWidth = state.grid.width;
+                    state.currentProject.gridHeight = state.grid.height;
+                }
+
+                requestDraw();
+
+                clearTimeout(analyzeDebounceTimer);
+                analyzeDebounceTimer = setTimeout(() => { analyzeImageColors(); debouncedSaveProject(); }, 300);
+                return;
+            }
+
+            if (e.pointerType === 'touch' && dragAction === 'pinch') {
+                state.touch.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                handlePinch(); return;
+            }
+
+            if (dragAction === 'pan') {
+                state.canvas.panX = startPanX + (e.clientX - startMouseX);
+                state.canvas.panY = startPanY + (e.clientY - startMouseY);
+                requestDraw(); return;
+            }
+
+            if (dragAction === 'mark' || dragAction === 'unmark') {
+                const pos = getEvtPos(e);
+                const wx = (pos.x - state.canvas.panX) / state.canvas.scale;
+                const wy = (pos.y - state.canvas.panY) / state.canvas.scale;
+                
+                if (state.touch.lastWorldPos) {
+                    // 使用世界物理坐标插值画线，精度更高且完全贴合手指圆弧轨迹，防止漏掉格子
+                    drawLineWorld(state.touch.lastWorldPos.x, state.touch.lastWorldPos.y, wx, wy, dragAction === 'mark');
+                } else {
+                    const { col, row } = getCell(wx, wy);
+                    toggleLargeOrSmall(col, row, dragAction === 'mark');
+                }
+                state.touch.lastWorldPos = { x: wx, y: wy };
+            }
+        });
+
+        canvas.addEventListener('pointerup', e => {
+            if (dragAction === 'resize_grid') {
+                dragAction = null;
+                state.touch.draggedEdge = null;
+                canvas.style.cursor = 'default';
+                try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+                return;
+            }
+
+            if (e.pointerType === 'touch') {
+                state.touch.pointers.delete(e.pointerId);
+                if (state.touch.pointers.size < 2 && dragAction === 'pinch') dragAction = null;
+            }
+            if ((dragAction === 'mark' || dragAction === 'unmark') && state.currentStroke.length > 0) {
+                pushToHistory({ type: 'mark_change', changes: state.currentStroke });
+                state.currentStroke = [];
+                debouncedSaveProject();
+                
+                // 拖画结束后，统一进行一次性 DOM 文字与百分比的结算重绘，消除滑动中的重绘卡顿
+                updatePaletteMarkStats();
+                renderColorPaletteUI();
+            }
+            dragAction = null;
+            state.touch.lastWorldPos = null; // 抬手时清空画线起点世界坐标
+            canvas.style.cursor = isSpacePressed ? 'grab' : 'default';
+            try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        canvas.addEventListener('pointercancel', e => { 
+            state.touch.pointers.delete(e.pointerId); 
+            dragAction = null; 
+            state.touch.lastWorldPos = null; 
+            state.touch.draggedEdge = null; 
+        });
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+        function initPinch() {
+            const arr = Array.from(state.touch.pointers.values());
+            state.touch.initDist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+            state.touch.initScale = state.canvas.scale;
+            state.touch.worldCenter = {
+                x: (((arr[0].x+arr[1].x)/2 - canvas.getBoundingClientRect().left) - state.canvas.panX) / state.canvas.scale,
+                y: (((arr[0].y+arr[1].y)/2 - canvas.getBoundingClientRect().top) - state.canvas.panY) / state.canvas.scale
+            };
+        }
+        function handlePinch() {
+            if (state.touch.pointers.size !== 2) return;
+            const arr = Array.from(state.touch.pointers.values());
+            const curDist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+            const scaleFactor = curDist / state.touch.initDist;
+            const newScale = Math.max(0.05, Math.min(100, state.touch.initScale * scaleFactor));
+            const midInC = { x: (arr[0].x+arr[1].x)/2 - canvas.getBoundingClientRect().left, y: (arr[0].y+arr[1].y)/2 - canvas.getBoundingClientRect().top };
+            state.canvas.scale = newScale;
+            state.canvas.panX = midInC.x - state.touch.worldCenter.x * newScale;
+            state.canvas.panY = midInC.y - state.touch.worldCenter.y * newScale;
+            requestDraw();
+        }
+
+        function toggleCell(c, r, targetState) {
+            if (!state.currentProject || c < 0 || c >= state.grid.cols || r < 0 || r >= state.grid.rows) return;
+            if (!state.gridColors || !state.gridColors[r]) return;
+            const key = `${c},${r}`, color = state.gridColors[r][c];
+            if (color === '#00000000' || (state.tools.onlyMarkSelectedColor && state.selectedColor && color !== state.selectedColor) || state.draggedCells.has(key)) return;
+            state.draggedCells.add(key);
+
+            const isM = state.currentProject.marks[key] === true;
+            if (isM !== targetState) {
+                state.currentStroke.push({ col: c, row: r, oldState: isM, newState: targetState });
+                if (targetState) { state.currentProject.marks[key] = true; state.totalMarked++; } 
+                else { delete state.currentProject.marks[key]; state.totalMarked--; }
+                
+                const item = state.paletteMap[color];
+                if (!item) return;
+                item.marked = Math.max(0, Math.min(item.count, item.marked + (targetState?1:-1)));
+                
+                // 如果当前没有进行鼠标拖拽涂画，才实时更新 DOM（例如单次点击）
+                // 拖画期间为了极致流畅，在抬手（pointerup）时才统一重绘一次 DOM 元素，消除滑动中的重流重绘开销
+                if (!dragAction) {
+                    updateGlobalProgressUI();
+                    const colorKey = color.replace('#', '');
+                    const percentEl = document.getElementById(`palette-percent-${colorKey}`);
+                    const fractionEl = document.getElementById(`palette-fraction-${colorKey}`);
+                    if (percentEl) percentEl.innerText = `${item.count>0 ? (item.marked/item.count*100).toFixed(0):0}%`;
+                    if (fractionEl) fractionEl.innerText = `${item.marked}/${item.count}`;
+                }
+                
+                requestDraw();
+            }
+        }
+        function hexToRgbStyle(hex) { const r = hexToRgb(hex); return `rgb(${r.r}, ${r.g}, ${r.b})`; }
+
+        // 世界坐标物理线性插值画线，按步长对滑动区间精细采样转换到离散格子，完美防止快速划线和圆弧路径时的漏格子现象
+        function drawLineWorld(x0, y0, x1, y1, targetState) {
+            const cellW = state.grid.width / state.grid.cols;
+            const cellH = state.grid.height / state.grid.rows;
+            const step = Math.min(cellW, cellH) * 0.4;
+            const dist = Math.hypot(x1 - x0, y1 - y0);
+            if (dist === 0) {
+                const { col, row } = getCell(x0, y0);
+                toggleLargeOrSmall(col, row, targetState);
+                return;
+            }
+            const steps = Math.ceil(dist / step);
+            const dx = (x1 - x0) / steps;
+            const dy = (y1 - y0) / steps;
+            for (let i = 0; i <= steps; i++) {
+                const curX = x0 + dx * i;
+                const curY = y0 + dy * i;
+                const { col, row } = getCell(curX, curY);
+                toggleLargeOrSmall(col, row, targetState);
+            }
+        }
+
+        // 大刷/大橡皮的九宫格处理包装器
+        function toggleLargeOrSmall(col, row, targetState) {
+            const isLarge = state.tools.active.includes('large');
+            if (isLarge) {
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        toggleCell(col + dc, row + dr, targetState);
+                    }
+                }
+            } else {
+                toggleCell(col, row, targetState);
+            }
+        }
+
+        // ------------------ 撤销重做 & 数据保存 ------------------
+        function pushToHistory(action) { state.history.push(action); state.redoHistory = []; updateHistoryButtons(); }
+        function updateHistoryButtons() {
+            document.getElementById('btn-undo').disabled = state.history.length === 0;
+            document.getElementById('btn-redo').disabled = state.redoHistory.length === 0;
+        }
+        function undo() {
+            if (!state.history.length) return;
+            const action = state.history.pop();
+            action.changes.forEach(chg => {
+                if (chg.oldState) state.currentProject.marks[`${chg.col},${chg.row}`] = true;
+                else delete state.currentProject.marks[`${chg.col},${chg.row}`];
+            });
+            state.redoHistory.push(action); updateHistoryButtons();
+            updatePaletteMarkStats(); draw(); debouncedSaveProject();
+        }
+        function redo() {
+            if (!state.redoHistory.length) return;
+            const action = state.redoHistory.pop();
+            action.changes.forEach(chg => {
+                if (chg.newState) state.currentProject.marks[`${chg.col},${chg.row}`] = true;
+                else delete state.currentProject.marks[`${chg.col},${chg.row}`];
+            });
+            state.history.push(action); updateHistoryButtons();
+            updatePaletteMarkStats(); draw(); debouncedSaveProject();
+        }
+
+        let saveDebounceTimer = null;
+        function debouncedSaveProject() {
+            if (!state.currentProject) return;
+            clearTimeout(saveDebounceTimer);
+            saveDebounceTimer = setTimeout(() => { state.currentProject.lastUpdated = Date.now(); dbSaveProject(state.currentProject); }, 600);
+        }
+
+        function exportProjectData() {
+            if (!state.currentProject) return;
+            const data = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state.currentProject));
+            const a = document.createElement('a'); a.href = data; a.download = `${state.currentProject.name.replace(/\.[^/.]+$/, "")}_备份.bead`;
+            document.body.appendChild(a); a.click(); a.remove();
+        }
+        function importProjectData(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const obj = JSON.parse(evt.target.result);
+                    if (obj.id && obj.marks && obj.imageDataUrl) {
+                        loadProjectObject(obj);
+                        showToast('导入成功', 'success');
+                    } else {
+                        showToast('备份数据不完整，导入失败', 'error');
+                    }
+                } catch(err) { showToast('文件解析失败，请检查格式', 'error'); }
+            };
+            reader.readAsText(file);
+        }
+        async function selectProjectFromManager(id) { const p = await dbLoadProject(id); if (p) { loadProjectObject(p); closeProjectManager(); } }
+        async function deleteProjectFromManager(id, e) {
+            e.stopPropagation();
+            if (confirm('确认删除进度吗？')) {
+                await dbDeleteProject(id);
+                if (state.currentProject && state.currentProject.id === id) location.reload();
+                openProjectManager();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initDB();
+            const projects = await dbListProjects();
+            if (projects.length > 0) loadProjectObject(projects[0]);
+        });
+
+        // ------------------ 电脑端专属交互：滚轮缩放与空格平移 ------------------
+        canvas.addEventListener('wheel', e => {
+            if (!state.img || !state.currentProject) return;
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            const worldX = (mouseX - state.canvas.panX) / state.canvas.scale;
+            const worldY = (mouseY - state.canvas.panY) / state.canvas.scale;
+
+            const zoomFactor = 1.15;
+            let newScale = state.canvas.scale;
+            if (e.deltaY < 0) {
+                newScale = Math.min(100, state.canvas.scale * zoomFactor);
+            } else {
+                newScale = Math.max(0.05, state.canvas.scale / zoomFactor);
+            }
+
+            state.canvas.scale = newScale;
+            state.canvas.panX = mouseX - worldX * newScale;
+            state.canvas.panY = mouseY - worldY * newScale;
+            requestDraw();
+        }, { passive: false });
+
+        let savedToolBeforeSpace = null;
+
+        window.addEventListener('keydown', e => {
+            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+
+            if (e.code === 'Space') {
+                if (!isSpacePressed) {
+                    e.preventDefault();
+                    isSpacePressed = true;
+                    savedToolBeforeSpace = state.tools.active;
+                    setActiveTool('pan');
+                    canvas.style.cursor = 'grab';
+                } else {
+                    e.preventDefault();
+                }
+            }
+
+            // Ctrl+Z 撤销
+            if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                undo();
+            }
+            // Ctrl+Y 重做
+            if (e.ctrlKey && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                redo();
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            if (e.code === 'Space') {
+                isSpacePressed = false;
+                if (savedToolBeforeSpace) {
+                    setActiveTool(savedToolBeforeSpace);
+                    savedToolBeforeSpace = null;
+                }
+                canvas.style.cursor = 'default';
+            }
+        });
+    </script>
+</body>
+</html>
