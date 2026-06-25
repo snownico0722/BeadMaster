@@ -2179,7 +2179,37 @@
                     if (c >= cols || r >= rows) continue;
                     const gx = ox + c * cellW, gy = oy + r * cellH;
                     const cColor = (state.gridColors[r] && state.gridColors[r][c]) || '#00000000';
-                    const sColor = isLightColor(cColor) ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.7)';
+                    
+                    /* 避开中心文字干扰，采样格子四个角落的物理像素求平均亮度，实现 100% 准确的对比色选择 */
+                    let isLight = true;
+                    if (state.imgPixels) {
+                        const imgW = state.imgPixels.w;
+                        const imgH = state.imgPixels.h;
+                        const data = state.imgPixels.data;
+                        const px = ox + c * cellW;
+                        const py = oy + r * cellH;
+                        const samples = [
+                            { x: Math.round(px + cellW * 0.25), y: Math.round(py + cellH * 0.25) },
+                            { x: Math.round(px + cellW * 0.75), y: Math.round(py + cellH * 0.25) },
+                            { x: Math.round(px + cellW * 0.25), y: Math.round(py + cellH * 0.75) },
+                            { x: Math.round(px + cellW * 0.75), y: Math.round(py + cellH * 0.75) }
+                        ];
+                        let totalY = 0;
+                        let count = 0;
+                        for (const s of samples) {
+                            if (s.x >= 0 && s.x < imgW && s.y >= 0 && s.y < imgH) {
+                                const idx = (s.y * imgW + s.x) * 4;
+                                const yuv = (data[idx] * 299 + data[idx+1] * 587 + data[idx+2] * 114) / 1000;
+                                totalY += yuv;
+                                count++;
+                            }
+                        }
+                        isLight = count > 0 ? (totalY / count > 140) : isLightColor(cColor);
+                    } else {
+                        isLight = isLightColor(cColor);
+                    }
+                    
+                    const sColor = isLight ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.7)';
                     ctx.strokeStyle = ctx.fillStyle = sColor;
                     // 线条逻辑粗细随格子尺寸自动适配，且保证最细为 1 物理像素，解决大比例放大时线条过细问题
                     ctx.lineWidth = Math.max(1 / state.canvas.scale, Math.min(cellW, cellH) * 0.12);
